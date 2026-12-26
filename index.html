@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOLO LUI / CONTROL</title>
+<style>
+:root{--sky:#22d3ff;--sky2:#9beeff;--bg:#04090f;--line:#11334a;--ok:#2ee6a8;--err:#ff5d73;--warn:#ffc857;--dim:#5a87a0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#dcf1ff;font:12px/1.5 "SF Mono",ui-monospace,Consolas,monospace;padding-bottom:44px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(800px 420px at 10% -5%,#22d3ff1c,transparent 60%)}
+.bar-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#04090ff2;border-bottom:1px solid var(--line)}
+#pfpWrap{position:relative;width:38px;height:38px;flex:0 0 auto}
+#pfpWrap::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(var(--sky),transparent 40%,var(--sky2),transparent 75%,var(--sky));animation:spin 3s linear infinite;filter:blur(.4px)}
+#pfp{position:absolute;inset:0;width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #04090f}
+h1{margin:0;font-size:14px;letter-spacing:3px;background:linear-gradient(90deg,var(--sky2),#fff,var(--sky),#fff,var(--sky2));background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 5s linear infinite;outline:none}
+.sub{font-size:8px;color:var(--dim);letter-spacing:2px}
+.led{width:7px;height:7px;border-radius:50%;background:#22394a;margin-left:auto}
+.led.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}.led.err{background:var(--err);box-shadow:0 0 10px var(--err)}
+.shell{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:11px;display:grid;gap:10px}
+@media(min-width:900px){.shell{grid-template-columns:1fr 1fr;align-items:start}.full{grid-column:1/-1}}
+.card{background:linear-gradient(180deg,#091420f7,#060f19f7);border:1px solid var(--line);border-radius:5px;padding:10px;position:relative;overflow:hidden}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--sky),transparent);opacity:.5}
+.card h2{margin:0 0 8px;font-size:9.5px;letter-spacing:2px;color:var(--sky2);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.card h2::before{content:'';width:3px;height:10px;background:var(--sky);box-shadow:0 0 8px var(--sky)}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;padding:11px;text-align:center;border:1px solid var(--line);border-radius:4px;background:#08151f;color:var(--dim);font:bold 11px ui-monospace,monospace;letter-spacing:2px;cursor:pointer;text-transform:uppercase}
+.tab.on{color:#03121c;background:linear-gradient(180deg,#22d3ff,#0b9dc9);border-color:transparent;box-shadow:0 0 18px #22d3ff55}
+input,select,textarea{width:100%;padding:8px;margin-bottom:7px;background:#040e17;border:1px solid var(--line);border-radius:3px;color:#dcf1ff;font:12px ui-monospace,monospace}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 2px #22d3ff1f}
+input[type=color]{padding:2px;height:34px}
+textarea{height:52px;font-size:10.5px;resize:vertical}
+.row{display:flex;gap:6px}.row>*{flex:1;min-width:0}
+.btn{padding:8px;border:1px solid var(--line);border-radius:3px;background:#0c2131;color:var(--sky2);font:bold 10.5px ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.btn:active{transform:translateY(1px);box-shadow:0 0 14px #22d3ff55}
+.btn.solid{background:linear-gradient(180deg,#22d3ff,#0b9dc9);color:#03121c;border-color:transparent;box-shadow:0 0 12px #22d3ff3d}
+.btn.danger{border-color:#572934;color:var(--err);background:#220c14}
+.btn.big{padding:13px;font-size:12px;letter-spacing:2px}
+.btn:disabled{opacity:.3}
+.lbl{font-size:9.5px;color:var(--dim);margin-bottom:3px;display:block;letter-spacing:1px;text-transform:uppercase}
+.chk{display:flex;align-items:center;gap:7px;font-size:11.5px;margin-bottom:5px;color:#a5d5e8}
+.chk input{width:15px;height:15px;margin:0;flex:0 0 auto;accent-color:#22d3ff}
+#log{height:200px;overflow-y:auto;background:#02070c;border:1px solid var(--line);border-radius:3px;padding:7px;font-size:10.5px}
+#log div{border-bottom:1px dotted #0c222f;padding:1px 0;word-break:break-all}
+.ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}.info{color:#74b1d0}
+.bar{height:3px;background:#0a2030;border-radius:3px;overflow:hidden;margin:7px 0}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--sky2),var(--sky));background-size:200% auto;animation:sh 1s linear infinite;transition:width .14s}
+.tag{display:inline-block;font-size:9.5px;padding:2px 6px;border:1px solid var(--line);border-radius:3px;color:var(--dim);margin:0 3px 3px 0}
+.tag.good{color:var(--ok);border-color:#2ee6a840}.tag.bad{color:var(--err);border-color:#ff5d7340}
+.stat{display:flex;gap:6px;margin:6px 0 9px;font-size:9.5px}
+.stat div{flex:1;background:#040e17;border:1px solid var(--line);border-radius:3px;padding:5px;text-align:center;color:var(--dim)}
+.stat b{display:block;font-size:14px;color:var(--sky2)}
+.level{padding:7px;border-radius:3px;border:1px solid var(--line);font-size:10.5px;margin-bottom:8px}
+.hidden{display:none!important}
+.statusbar{position:fixed;bottom:0;left:0;right:0;z-index:25;display:flex;gap:12px;padding:6px 12px;background:#04090ff2;border-top:1px solid var(--line);font-size:10px;color:var(--dim)}
+.statusbar b{color:var(--sky2)}
+#banner{border:1px solid #572934;background:#2a0f16;color:#ffb3be;padding:9px;border-radius:4px;font-size:11px;line-height:1.6}
+#banner code{background:#180a10;padding:1px 4px;border-radius:3px;color:#ffd9df;word-break:break-all}
+#picker{position:fixed;inset:0;z-index:100;background:#04090ffa;display:flex;flex-direction:column}
+#picker .ph{display:flex;gap:7px;align-items:center;padding:9px;border-bottom:1px solid var(--line);background:#061220}
+#picker .ph b{color:var(--sky2);font-size:11px;letter-spacing:1px;white-space:nowrap}
+#picker .pl{flex:1;overflow-y:auto;padding:4px 8px}
+.mrow{display:flex;align-items:center;gap:8px;padding:7px 5px;border-bottom:1px dotted #0c222f;font-size:11.5px}
+.mrow:hover{background:#0a1b28}
+.mrow input{width:16px;height:16px;margin:0;flex:0 0 auto;accent-color:#22d3ff}
+.mrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .id{color:var(--dim);font-size:9.5px;flex:0 0 auto}
+.mrow.bot .nm::after{content:' BOT';color:var(--sky);font-size:8.5px}
+#picker .pf{display:flex;gap:6px;padding:9px;border-top:1px solid var(--line);background:#061220}
+.pmsg{padding:11px;font-size:11px;color:var(--dim);border-bottom:1px dotted #0c222f}
+.pmsg.err{color:var(--err)}
+.pbox{border:1px dashed var(--line);border-radius:4px;padding:8px;margin:9px 0}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes sh{to{background-position:200% center}}
+</style>
+</head>
+<body>
+<div class="bar-top">
+  <div id="pfpWrap"><img id="pfp" alt="SL"></div>
+  <div><h1 id="uname" contenteditable="true" spellcheck="false">SOLO LUI</h1><div class="sub">CONTROL v11</div></div>
+  <div class="led" id="led"></div>
+</div>
+<input id="pfpFile" type="file" accept="image/*" hidden>
+
+<div class="shell">
+<div class="card full" id="bannerCard" style="display:none"><div id="banner"></div></div>
+
+<div class="card full">
+  <h2>Session</h2>
+  <div class="row">
+    <div><span class="lbl">Token</span><input id="token" type="password" placeholder="token here"></div>
+    <select id="tokType" style="flex:0 0 84px;height:34px;margin-top:14px">
+      <option value="auto">AUTO</option><option value="user">USER</option><option value="bot">BOT</option>
+    </select>
+  </div>
+  <div id="proto" style="font-size:10px;margin-bottom:4px"></div>
+  <div id="tokInfo" style="font-size:10px;color:var(--dim);margin-bottom:6px">no token</div>
+  <div class="row">
+    <button class="btn solid" id="connectBtn">CONNECT</button>
+    <button class="btn" id="netBtn" style="flex:.7">NET TEST</button>
+    <button class="btn" id="diagBtn" style="flex:.7">DIAGNOSE</button>
+  </div>
+  <div id="status" class="info" style="margin-top:6px;font-size:10.5px">offline</div>
+  <span class="lbl" style="margin-top:8px">Guild</span>
+  <select id="guildSel"><option value="">— connect first —</option></select>
+  <div id="guildInfo"></div>
+</div>
+
+<div class="tabs full">
+  <div class="tab on" id="tabB">BYPASS</div>
+  <div class="tab" id="tabN">NUKE</div>
+</div>
+
+<div id="paneB" class="shell full" style="padding:0;grid-template-columns:1fr">
+<div class="card">
+  <h2>Smart Bot Shield</h2>
+  <span class="lbl">Bot / Application IDs</span>
+  <textarea id="secIds" placeholder="123456789012345678" style="height:70px"></textarea>
+  <div class="row">
+    <button class="btn solid" id="resolveBtn">RESOLVE BOTS</button>
+    <button class="btn" id="shieldBtn">BUILD SHIELD</button>
+  </div>
+  <div id="protBox" style="font-size:10.5px;color:var(--dim);margin-top:7px">no shield built</div>
+</div>
+<div class="card">
+  <h2>Shield Rules</h2>
+  <label class="chk"><input id="skipBots" type="checkbox" checked> keep all bots alive</label>
+  <label class="chk"><input id="skipSec" type="checkbox" checked> keep shielded bots alive</label>
+  <label class="chk"><input id="autoDetect" type="checkbox" checked> auto-detect by name</label>
+  <label class="chk"><input id="ramp" type="checkbox" checked> smart ramp</label>
+  <label class="chk"><input id="lowFirst" type="checkbox" checked> lowest role first</label>
+  <label class="chk"><input id="stealth" type="checkbox" checked> jitter</label>
+  <label class="chk"><input id="burstOn" type="checkbox"> burst cooldown</label>
+  <label class="chk"><input id="force" type="checkbox"> force (ignore hierarchy)</label>
+  <button class="btn" id="stripBtn" style="width:100%;margin-top:6px">STRIP SHIELD ROLES</button>
+  <button class="btn" id="auditBtn" style="width:100%;margin-top:5px">SECURITY AUDIT</button>
+  <div id="audit" class="level" style="margin-top:7px"><b style="color:var(--dim)">— NOT RUN</b></div>
+</div>
+<div class="card full">
+  <h2>Console</h2>
+  <div class="row">
+    <div><span class="lbl">Delay ms</span><input id="delay" type="number" value="70" min="35" max="3000"></div>
+    <div><span class="lbl">Parallel</span><input id="conc" type="number" value="6" min="1" max="15"></div>
+    <div><span class="lbl">Burst</span><input id="burstSize" type="number" value="25" min="5" max="200"></div>
+    <div><span class="lbl">Pause ms</span><input id="burstPause" type="number" value="4000" min="500" max="60000"></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="log"></div>
+  <div class="row" style="margin-top:6px">
+    <button class="btn danger" id="stopBtn">STOP</button>
+    <button class="btn" id="clearLog">CLEAR</button>
+  </div>
+</div>
+</div>
+
+<div id="paneN" class="shell full hidden" style="padding:0">
+<div class="card full">
+  <h2>Targets</h2>
+  <button class="btn solid big" id="openPicker" style="width:100%">SELECT TARGETS</button>
+  <div class="stat" style="margin-top:8px">
+    <div><b id="sFound">0</b>SCANNED</div>
+    <div><b id="sSel">0</b>SELECTED</div>
+    <div><b id="sBlock">0</b>ABOVE ME</div>
+    <div><b id="sOk" class="ok">0</b>REMOVED</div>
+    <div><b id="sBad" class="err">0</b>FAIL</div>
+  </div>
+  <div class="row">
+    <button class="btn" id="selAllQuick">ALL SELECT</button>
+    <button class="btn" id="testBtn">TEST 1</button>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button class="btn danger big" id="kickBtn">KICK</button>
+    <button class="btn danger big" id="banBtn">BAN</button>
+  </div>
+</div>
+<div class="card">
+  <h2>Guild Icon</h2>
+  <input id="iconFile" type="file" accept="image/*">
+  <img id="iconPrev" style="width:74px;height:74px;border-radius:8px;object-fit:cover;border:1px solid var(--line);display:block;margin-bottom:7px">
+  <button class="btn solid" id="iconBtn" style="width:100%">SET ICON</button>
+</div>
+<div class="card">
+  <h2>Server</h2>
+  <input id="newName" placeholder="new guild name">
+  <button class="btn solid" id="renameBtn" style="width:100%">RENAME</button>
+</div>
+<div class="card">
+  <h2>Roles</h2>
+  <div class="row">
+    <div><span class="lbl">Count</span><input id="roleCount" type="number" value="10" min="1" max="250"></div>
+    <div><span class="lbl">Color</span><input id="roleColor" type="color" value="#22d3ff"></div>
+  </div>
+  <input id="roleName" placeholder="name prefix">
+  <div class="row">
+    <button class="btn solid" id="createRoles">CREATE</button>
+    <button class="btn danger" id="delAllRoles">DEL ALL</button>
+  </div>
+</div>
+<div class="card">
+  <h2>Channels</h2>
+  <div class="row">
+    <div><span class="lbl">Count</span><input id="chCount" type="number" value="5" min="1" max="500"></div>
+    <div><span class="lbl">Type</span><select id="chType"><option value="0">text</option><option value="2">voice</option></select></div>
+  </div>
+  <input id="chName" placeholder="name prefix">
+  <label class="chk"><input id="chWipe" type="checkbox" checked> wipe first</label>
+  <div class="row">
+    <button class="btn solid" id="createChs">WIPE + CREATE</button>
+    <button class="btn danger" id="delAllChs">DEL ALL</button>
+  </div>
+</div>
+<div class="card full">
+  <h2>Spam</h2>
+  <div class="row">
+    <div><span class="lbl">Count</span><input id="spCount" type="number" value="20" min="1" max="500"></div>
+    <div><span class="lbl">Mode</span><select id="spMode"><option value="msg">messages</option><option value="hook">webhooks</option><option value="dm">DM</option></select></div>
+  </div>
+  <textarea id="spText">SOLO LUI was here</textarea>
+  <div class="row">
+    <button class="btn solid" id="spamBtn">START</button>
+    <button class="btn danger" id="spamStopBtn">STOP</button>
+  </div>
+</div>
+<div class="card full">
+  <h2>One-Shot</h2>
+  <div class="row" style="flex-wrap:wrap;gap:0 13px">
+    <label class="chk"><input type="checkbox" class="op" data-op="shield" checked> shield</label>
+    <label class="chk"><input type="checkbox" class="op" data-op="strip" checked> strip</label>
+    <label class="chk"><input type="checkbox" class="op" data-op="rename" checked> rename</label>
+    <label class="chk"><input type="checkbox" class="op" data-op="kick" checked> kick all</label>
+    <label class="chk"><input type="checkbox" class="op" data-op="roles" checked> roles</label>
+    <label class="chk"><input type="checkbox" class="op" data-op="delch" checked> wipe+create</label>
+    <label class="chk"><input type="checkbox" class="op" data-op="spam"> spam</label>
+  </div>
+  <div class="row" style="margin-top:7px">
+    <button class="btn" id="selOpAll">SELECT ALL</button>
+    <button class="btn danger big" id="runAll">START ALL</button>
+  </div>
+</div>
+</div>
+</div>
+
+<div id="picker" class="hidden">
+  <div class="ph">
+    <b>SELECT TARGETS</b>
+    <input id="mSearch" placeholder="search name or ID" style="margin:0">
+    <button class="btn" id="refreshBtn" style="flex:0 0 auto">REFRESH</button>
+    <button class="btn" id="closePicker" style="flex:0 0 auto">X</button>
+  </div>
+  <div class="pl" id="mList"></div>
+  <div class="pf">
+    <button class="btn solid" id="selAllBtn">ALL SELECT</button>
+    <button class="btn" id="invBtn">INVERT</button>
+    <button class="btn" id="clrBtn">CLEAR</button>
+    <button class="btn solid" id="applyBtn">DONE</button>
+  </div>
+</div>
+
+<div class="statusbar"><span>removed <b id="bOk">0</b></span><span>fail <b id="bBad">0</b></span><span>sel <b id="bSel">0</b></span><span style="margin-left:auto">net <b id="bNet">direct</b></span></div>
+
+<script>
+const API='https://discord.com/api/v10';
+const DEF_PFP="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2322d3ff'/><text x='50' y='66' font-size='38' text-anchor='middle' fill='%2303121c' font-family='monospace'>SL</text></svg>";
+const SECWORDS=['wick','security','automod','safeguard','shield','sentinel','captcha','verify','raid','moderator','dyno','carl','mee6','logger','audit','anti','guard','protect','filter','alt','detector','mace','sapphire','voyager','watchdog','sentry'];
+const P={ADMIN:8n,BAN:4n,KICK:2n,ROLES:0x10000000n,CHANNELS:0x10n};
+const PROXIES=[u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+let TOKEN='',AUTH='',GUILD='',ME=null,GUILDS=[],DELAY=70,CONC=6,STOP=false,RUNNING=false,MEMBERS=[],MYTOP=0,SEL=new Set(),PROT=new Set(),SECBOTS=[],SHIELD=new Set(),SPAMSTOP=false,SCANERR='',NETMODE='direct',PXI=0;
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function log(m,c='info'){const d=document.createElement('div');d.className=c;d.textContent=m;const l=$('log');l.appendChild(d);l.scrollTop=l.scrollHeight;}
+function setBusy(b){document.querySelectorAll('.btn').forEach(e=>{if(['stopBtn','spamStopBtn','closePicker','refreshBtn'].includes(e.id))return;e.disabled=b;});}
+function jit(){return DELAY+($('stealth').checked?Math.random()*DELAY:0);}
+function sync(){['sOk','bOk'].forEach(i=>$(i).textContent=$('sOk').textContent);['sBad','bBad'].forEach(i=>$(i).textContent=$('sBad').textContent);['sSel','bSel'].forEach(i=>$(i).textContent=$('sSel').textContent);}
+
+$('pfp').src=localStorage.getItem('sl_pfp')||DEF_PFP;
+$('uname').textContent=localStorage.getItem('sl_name')||'SOLO LUI';
+$('pfp').onclick=()=>$('pfpFile').click();
+$('pfpFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('pfp').src=r.result;try{localStorage.setItem('sl_pfp',r.result)}catch(_){}};r.readAsDataURL(f);};
+$('uname').onblur=()=>{const v=$('uname').textContent.trim()||'SOLO LUI';$('uname').textContent=v;localStorage.setItem('sl_name',v);};
+
+$('tabB').onclick=()=>{$('tabB').classList.add('on');$('tabN').classList.remove('on');$('paneB').classList.remove('hidden');$('paneN').classList.add('hidden');};
+$('tabN').onclick=()=>{$('tabN').classList.add('on');$('tabB').classList.remove('on');$('paneN').classList.remove('hidden');$('paneB').classList.add('hidden');};
+
+function showProto(){
+  const p=location.protocol;
+  $('proto').innerHTML='<span style="color:var(--dim)">origin: '+p+'</span>';
+  if(p==='content:'||p.indexOf('content')===0){
+    $('bannerCard').style.display='block';
+    $('banner').innerHTML='<b>content:// — Chrome-এ file:// দিয়ে খোলো, বা নিচে PROXY চাপো</b>';
+    const b=document.createElement('button');
+    b.className='btn danger';b.textContent='TURN ON PROXY MODE';b.style.marginTop='7px';
+    b.onclick=()=>{NETMODE='proxy';$('bNet').textContent='proxy';log('proxy mode ON','warn');b.remove();};
+    $('banner').appendChild(b);
+  }
+  if(p==='https:')log('https origin — CORS fine','ok');
+}
+showProto();
+
+function sanitize(v){return (v||'').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,'').replace(/^["'`]+|["'`]+$/g,'').replace(/^Bot/i,'').replace(/["'`]/g,'');}
+
+function tokenInfo(){
+  const t=sanitize($('token').value);$('token').value=t;
+  if(!t)return $('tokInfo').textContent='no token';
+  const seg=t.split('.');
+  let id='';
+  try{id=atob(seg[0].replace(/-/g,'+').replace(/_/g,'/'));}catch(_){}
+  const digits=/^\d{17,21}$/.test(id);
+  $('tokInfo').innerHTML='len '+t.length+' | seg '+seg.length+' | id '+(digits?'<span style="color:var(--ok)">'+id+'</span>':'<span style="color:var(--err)">undecodable</span>');
+  if(seg.length!==3)log('WARN: token must have 3 segments, found '+seg.length,'warn');
+  else if(!digits)log('WARN: first segment does not decode to a user ID — token corrupt','warn');
+  else if(seg[2].length<30)log('WARN: third segment too short ('+seg[2].length+')','warn');
+  else log('token structure valid','ok');
+}
+$('token').oninput=tokenInfo;
+
+function urlFor(path){
+  const full=API+path;
+  if(NETMODE==='proxy')return PROXIES[PXI%PROXIES.length](full);
+  return full;
+}
+async function quickNet(){
+  try{
+    const c=ne
